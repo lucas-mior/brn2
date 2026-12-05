@@ -1612,7 +1612,7 @@ main(void) {
                 error("Arguments file too long.\n");
                 fatal(EXIT_FAILURE);
             }
-            line_length = (int64)strlen32(argv[argc]);
+            line_length = strlen32(argv[argc]);
             if ((line_length > 0) && (argv[argc][line_length - 1] == '\n')) {
                 line_length -= 1;
             }
