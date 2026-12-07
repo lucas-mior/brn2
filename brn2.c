@@ -718,7 +718,7 @@ brn2_sort(FileList *old) {
     struct timespec t1;
 
     FileList copy = {0};
-    sort_shuffle(old->files, old->length, SIZEOF(*(old->files)));
+    sort_shuffle(old->files, old->len, SIZEOF(*(old->files)));
 
     memcpy64(&copy, old, SIZEOF(*old));
     copy.files = malloc2(copy.length*SIZEOF(*(old->files)));
@@ -733,8 +733,8 @@ brn2_sort(FileList *old) {
         return;
     }
 
-    /* qsort(old->files, old->length, SIZEOF(*(old->files)), brn2_compare); */
-    /* stc_sort_list_sort(old->files, old->length); */
+    /* qsort(old->files, old->len, SIZEOF(*(old->files)), brn2_compare); */
+    /* stc_sort_list_sort(old->files, old->len); */
     sort_merge_subsorted(old->files, old->len, partitions,
                          SIZEOF(*(old->files)), brn2_compare);
 
@@ -743,7 +743,7 @@ brn2_sort(FileList *old) {
     qsort64(copy.files, copy.length, SIZEOF(*(copy.files)), brn2_compare);
     {
         bool sort_wrong = false;
-        for (int32 i = 0; i < old->length; i += 1) {
+        for (int32 i = 0; i < old->len; i += 1) {
             char *name1 = old->files[i]->name;
             char *name2 = copy.files[i]->name;
             if ((old->files[i]->length != copy.files[i]->length)
@@ -760,7 +760,7 @@ brn2_sort(FileList *old) {
         }
     }
 
-    PRINT_TIMINGS(old->length, t0, t1, "sorting");
+    PRINT_TIMINGS(old->len, t0, t1, "sorting");
     exit(EXIT_SUCCESS);
 #endif
 
@@ -1762,10 +1762,10 @@ main(void) {
         brn2_normalize_names(old, NULL);
         brn2_sort(old);
 
-        new->files = malloc2((int64)old->length*SIZEOF(*(new->files)));
-        new->length = old->length;
-        new->capacity = old->length;
-        for (int32 i = 0; i < new->length; i += 1) {
+        new->files = malloc2((int64)old->len*SIZEOF(*(new->files)));
+        new->len = old->len;
+        new->capacity = old->len;
+        for (int32 i = 0; i < new->len; i += 1) {
             FileName **file_pointer = &(new->files[i]);
             FileName *file;
             int32 name_len;
@@ -1786,14 +1786,14 @@ main(void) {
 
         {
             uint32 capacity_set;
-            oldlist_map = hash_create_map((uint32)old->length, "oldlist_map");
+            oldlist_map = hash_create_map((uint32)old->len, "oldlist_map");
             capacity_set = hash_capacity(oldlist_map);
-            old->indexes_size = (int64)old->length*SIZEOF(*(old->indexes));
+            old->indexes_size = (int64)old->len*SIZEOF(*(old->indexes));
             old->indexes = xmmap_commit(&(old->indexes_size));
             brn2_create_hashes(old, capacity_set);
         }
 
-        for (int32 i = 0; i < old->length; i += 1) {
+        for (int32 i = 0; i < old->len; i += 1) {
             FileName *file = old->files[i];
             uint32 *index = &(old->indexes[i]);
             ASSERT(hash_insert_pre_calc_map(oldlist_map,
@@ -1805,8 +1805,8 @@ main(void) {
             uint32 main_capacity;
             struct Hash_map *newlist_map;
 
-            newlist_map = hash_create_map((uint32)new->length, "newlist_map");
-            new->indexes_size = (int64)new->length*SIZEOF(*(new->indexes));
+            newlist_map = hash_create_map((uint32)new->len, "newlist_map");
+            new->indexes_size = (int64)new->len*SIZEOF(*(new->indexes));
             new->indexes = xmmap_commit(&(new->indexes_size));
             main_capacity = hash_capacity(newlist_map);
 
@@ -1820,7 +1820,7 @@ main(void) {
         number_changes = brn2_get_number_changes(old, new);
         ASSERT_EQ(number_changes, number_changed_hard);
 
-        names_renamed = hash_create_set((uint32)old->length, "names_renamed");
+        names_renamed = hash_create_set((uint32)old->len, "names_renamed");
 
         brn2_execute(old, new, oldlist_map, names_renamed, &number_renames);
 
