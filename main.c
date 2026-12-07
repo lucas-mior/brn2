@@ -284,16 +284,16 @@ main(int argc, char **argv) {
         brn2_usage(stderr);
     }
 
-    if (old->length == 0) {
+    if (old->len == 0) {
         error("Empty list. Exiting.\n");
         fatal(EXIT_FAILURE);
     }
 
 #if BRN2_MAX_THREADS > 1
-    if (nthreads*2 >= old->length) {
+    if (nthreads*2 >= old->len) {
         nthreads = 1;
     }
-    if (old->length <= BRN2_MIN_PARALLEL) {
+    if (old->len <= BRN2_MIN_PARALLEL) {
         nthreads = 1;
     }
 #endif
@@ -310,7 +310,7 @@ main(int argc, char **argv) {
         time_monotonic_precise(&normalize_t0);
         brn2_normalize_names(old, NULL);
         time_monotonic_precise(&normalize_t1);
-        PRINT_TIMINGS(old->length,
+        PRINT_TIMINGS(old->len,
                       normalize_t0, normalize_t1,
                       "brn2_normalize_names");
         exit(EXIT_SUCCESS);
@@ -323,7 +323,7 @@ main(int argc, char **argv) {
         int64 length_before;
         int32 j = 0;
 
-        for (int32 i = 0; i < old->length; i += 1) {
+        for (int32 i = 0; i < old->len; i += 1) {
             FileName *filename = old->files[i];
             if (filename->type == TYPE_ERR) {
                 error2("Removing '%.*s' from list.\n",
@@ -336,18 +336,18 @@ main(int argc, char **argv) {
             j += 1;
         }
 
-        length_before = old->length;
-        old->length = j;
+        length_before = old->len;
+        old->len = j;
 
-        if (old->length == 0) {
+        if (old->len == 0) {
             error("No files to rename.\n");
             fatal(EXIT_FAILURE);
         }
 
         old->files = realloc2(old->files,
-                              length_before, old->length,
+                              length_before, old->len,
                               SIZEOF(*(old->files)));
-        old->capacity = old->length;
+        old->cap = old->len;
     }
 
     if (brn2_options_sort) {
@@ -396,16 +396,16 @@ main(int argc, char **argv) {
             }
         }
 
-        unfiltered_old_length = old->length;
-        oldlist_map = hash_create_map((uint32)old->length, "oldlist_map");
+        unfiltered_old_length = old->len;
+        oldlist_map = hash_create_map((uint32)old->len, "oldlist_map");
         capacity_map = hash_capacity(oldlist_map);
 
-        old->indexes_size = old->length*SIZEOF(*(old->indexes));
+        old->indexes_size = old->len*SIZEOF(*(old->indexes));
         old->indexes = xmmap_commit(&(old->indexes_size));
 
         brn2_create_hashes(old, capacity_map);
 
-        for (int32 i = 0; i < old->length; i += 1) {
+        for (int32 i = 0; i < old->len; i += 1) {
             FileName *file = old->files[i];
             uint32 index = old->indexes[i];
             bool contains_newline;
@@ -452,7 +452,7 @@ main(int argc, char **argv) {
         }
         buffered = pointer - write_buffer;
         write_fatal(brn2_buffer.fd, write_buffer, buffered, -1);
-        old->length = j;
+        old->len = j;
         if (brn2_options_vim_split) {
             write_fatal(brn2_buffer_old.fd, write_buffer, buffered, -1);
         }
@@ -468,7 +468,7 @@ main(int argc, char **argv) {
         }
     }
 
-    if (old->length <= 0) {
+    if (old->len <= 0) {
         error("Error: old list is empty\n");
         fatal(EXIT_FAILURE);
     }
@@ -484,7 +484,7 @@ main(int argc, char **argv) {
         cmd_free(&command);
         brn2_list_from_file(new, brn2_buffer.path, false);
 
-        for (int32 i = 0; i < new->length; i += 1) {
+        for (int32 i = 0; i < new->len; i += 1) {
             int32 rand1 = rand_int();
             double x = (double)rand1 / (double)INT32_MAX;
             if (x < 0.4) {
@@ -498,7 +498,7 @@ main(int argc, char **argv) {
 
         main_capacity = hash_capacity(newlist_map);
 
-        new->indexes_size = new->length*SIZEOF(*(new->indexes));
+        new->indexes_size = new->len*SIZEOF(*(new->indexes));
         new->indexes = xmmap_commit(&(new->indexes_size));
         brn2_create_hashes(new, main_capacity);
 
@@ -514,16 +514,15 @@ main(int argc, char **argv) {
             main_edit_buffer(new, editor);
         }
 
-        if (new->length <= 0) {
+        if (new->len <= 0) {
             error("New list is empty. Exiting...\n");
             fatal(EXIT_FAILURE);
         }
 
-        if (old->length != new->length) {
+        if (old->len != new->len) {
             error("You are renaming " RED("%d") " file%.*s "
                   "but buffer contains " RED("%d") " file name%.*s\n",
-                  old->length, old->length != 1, "s",
-                  new->length, new->length != 1, "s");
+                  old->len, old->len != 1, "s", new->len, new->len != 1, "s");
             brn2_free_list(new);
             fmt_printf("Fix your renames."
                        " Press control-c to cancel"
@@ -542,7 +541,7 @@ main(int argc, char **argv) {
             hash_zero_map(newlist_map);
         }
         if (new->indexes == NULL) {
-            new->indexes_size = new->length*SIZEOF(*(new->indexes));
+            new->indexes_size = new->len*SIZEOF(*(new->indexes));
             new->indexes = xmmap_commit(&(new->indexes_size));
         }
 
@@ -569,7 +568,7 @@ main(int argc, char **argv) {
 
 #if BRN2_BENCHMARK
     time_monotonic_precise(&t1);
-    PRINT_TIMINGS(old->length, t0, t1, "before renames");
+    PRINT_TIMINGS(old->len, t0, t1, "before renames");
 #endif
 
     {
@@ -605,7 +604,7 @@ main(int argc, char **argv) {
 
 #if BRN2_BENCHMARK
     time_monotonic_precise(&t1);
-    PRINT_TIMINGS(old->length, t0, t1, "renames");
+    PRINT_TIMINGS(old->len, t0, t1, "renames");
 #endif
 
     if (DEBUGGING) {

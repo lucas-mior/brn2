@@ -97,7 +97,7 @@ brn2_list_from_args(FileList *list, int32 argc, char **argv) {
     }
 
     list->files = malloc2(argc*SIZEOF(*(list->files)));
-    list->capacity = argc;
+    list->cap = argc;
 
     for (int32 i = 0; i < argc; i += 1) {
         char *name = argv[i];
@@ -154,7 +154,7 @@ brn2_list_from_dir(FileList *list, char *directory) {
     }
 
     list->files = malloc2(number_files*SIZEOF(*(list->files)));
-    list->capacity = number_files;
+    list->cap = number_files;
 
     for (int32 i = 0; i < number_files; i += 1) {
         FileName **file_pointer = &(list->files[length]);
@@ -196,7 +196,7 @@ brn2_list_from_dir(FileList *list, char *directory) {
     list->files = realloc2(list->files,
                            number_files, length, SIZEOF(*list->files));
     list->len = length;
-    list->capacity = length;
+    list->cap = length;
     return;
 }
 
@@ -271,7 +271,7 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
         fatal(EXIT_FAILURE);
     }
     list->files = malloc2(capacity*SIZEOF(*(list->files)));
-    list->capacity = (int32)capacity;
+    list->cap = (int32)capacity;
 
     {
         char *begin = map;
@@ -334,7 +334,7 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
     list->files = realloc2(list->files,
                            capacity, length, SIZEOF(*(list->files)));
     list->len = length;
-    list->capacity = length;
+    list->cap = length;
 
 cleanup:
     munmap(map, (size_t)map_size);
@@ -376,7 +376,7 @@ brn2_list_from_lines(FileList *list, char *filename, bool is_old) {
     }
 
     list->files = malloc2(capacity*SIZEOF(*(list->files)));
-    list->capacity = capacity;
+    list->cap = capacity;
 
     errno = 0;
     while (fgets(buffer, SIZEOF(buffer), lines)) {
@@ -437,15 +437,15 @@ brn2_list_from_lines(FileList *list, char *filename, bool is_old) {
         fatal(EXIT_FAILURE);
     }
     if (length == 0) {
-        free2(list->files, list->capacity*SIZEOF(*list->files));
+        free2(list->files, list->cap*SIZEOF(*list->files));
         list->files = NULL;
         list->len = 0;
-        list->capacity = 0;
+        list->cap = 0;
         return;
     }
     list->files = realloc2(list->files,
                            capacity, length, SIZEOF(*(list->files)));
-    list->capacity = length;
+    list->cap = length;
     list->len = length;
     return;
 }
@@ -497,13 +497,13 @@ brn2_free_list(FileList *list) {
     }
     arenas_reset(list->arenas, nthreads);
 
-    free2(list->files, list->capacity*SIZEOF(*(list->files)));
+    free2(list->files, list->cap*SIZEOF(*(list->files)));
     free2(list->rename_plans, list->rename_plans_size);
     list->files = NULL;
     list->rename_plans = NULL;
     list->rename_plans_size = 0;
     list->len = 0;
-    list->capacity = 0;
+    list->cap = 0;
 
     return;
 }
@@ -642,7 +642,7 @@ brn2_threads_work_changes(Work *arg) {
 void
 brn2_normalize_names(FileList *old, FileList *new) {
     brn2_threads(brn2_threads_work_normalization,
-                 old->length, old, new, NULL, 0, NULL);
+                 old->len, old, new, NULL, 0, NULL);
     return;
 }
 
@@ -659,7 +659,7 @@ brn2_get_number_changes(FileList *old, FileList *new) {
     int32 numbers[BRN2_MAX_THREADS] = {0};
 
     brn2_threads(brn2_threads_work_changes,
-                 old->length, old, new, numbers, 0, NULL);
+                 old->len, old, new, numbers, 0, NULL);
 
     for (int32 i = 0; i < BRN2_MAX_THREADS; i += 1) {
         total += numbers[i];
@@ -727,7 +727,7 @@ brn2_sort(FileList *old) {
 #endif
 
     partitions = brn2_threads(brn2_threads_work_sort,
-                              old->length, old, NULL, NULL, 0, NULL);
+                              old->len, old, NULL, NULL, 0, NULL);
     ASSERT_GT(partitions, 0);
     if (partitions == 1) {
         return;
@@ -735,7 +735,7 @@ brn2_sort(FileList *old) {
 
     /* qsort(old->files, old->length, SIZEOF(*(old->files)), brn2_compare); */
     /* stc_sort_list_sort(old->files, old->length); */
-    sort_merge_subsorted(old->files, old->length, partitions,
+    sort_merge_subsorted(old->files, old->len, partitions,
                          SIZEOF(*(old->files)), brn2_compare);
 
 #if SORT_BENCHMARK
@@ -778,14 +778,14 @@ brn2_verify(
     bool failed = false;
 
     free2(new->rename_plans, new->rename_plans_size);
-    new->rename_plans_size = (int64)new->length*SIZEOF(*(new->rename_plans));
+    new->rename_plans_size = (int64)new->len*SIZEOF(*(new->rename_plans));
     new->rename_plans = malloc2_zero(new->rename_plans_size);
 
-    for (int32 i = 0; i < new->length; i += 1) {
+    for (int32 i = 0; i < new->len; i += 1) {
         new->rename_plans[i].conflicting_owner_index = -1;
     }
 
-    for (int32 i = 0; i < new->length; i += 1) {
+    for (int32 i = 0; i < new->len; i += 1) {
         FileName *newfile = new->files[i];
 
         if (newfile->length >= BRN2_PATH_MAX) {
@@ -812,7 +812,7 @@ brn2_verify(
         }
     }
 
-    for (int32 i = 0; i < new->length; i += 1) {
+    for (int32 i = 0; i < new->len; i += 1) {
         FileName *newfile = new->files[i];
         Brn2RenamePlan *rename_plan = &(new->rename_plans[i]);
         int32 first_claimant;
@@ -926,7 +926,7 @@ brn2_validate_replace_equal_target(FileList *old, FileList *new,
     int32 owner_index = rename_plan->conflicting_owner_index;
     int32 mapped_index;
 
-    if ((owner_index < 0) || (owner_index >= old->length)
+    if ((owner_index < 0) || (owner_index >= old->len)
         || (owner_index == idx)) {
         error("Error replacing equal file " RED("'%.*s'") ":"
               " Invalid conflict plan.\n", oldfile->length, oldfile->name);
@@ -990,7 +990,7 @@ brn2_validate_equal_target_owner(FileList *old, FileList *new, int32 idx) {
     Brn2RenamePlan *owner_plan = &(new->rename_plans[idx]);
     int32 mover_index = owner_plan->conflicting_owner_index;
 
-    if ((mover_index < 0) || (mover_index >= old->length)
+    if ((mover_index < 0) || (mover_index >= old->len)
         || (mover_index == idx)) {
         error("Error skipping equal-file owner " RED("'%.*s'") ":"
               " Invalid conflict plan.\n",
@@ -1023,7 +1023,7 @@ brn2_validate_execution_plan(
 ) {
     ASSERT(new->rename_plans);
 
-    for (int32 i = 0; i < new->length; i += 1) {
+    for (int32 i = 0; i < new->len; i += 1) {
         Brn2RenamePlan *rename_plan = &(new->rename_plans[i]);
 
         switch (rename_plan->execution_mode) {
@@ -1262,14 +1262,14 @@ brn2_execute(FileList *old, FileList *new,
         fatal(EXIT_FAILURE);
     }
 
-    for (int32 i = 0; i < old->length; i += 1) {
+    for (int32 i = 0; i < old->len; i += 1) {
         if (new->rename_plans[i].execution_mode
                 == BRN2_RENAME_REPLACE_EQUAL_TARGET) {
             brn2_execute2(old, new, oldlist_map, names_renamed, i,
                           number_renames);
         }
     }
-    for (int32 i = 0; i < old->length; i += 1) {
+    for (int32 i = 0; i < old->len; i += 1) {
         if (new->rename_plans[i].execution_mode == BRN2_RENAME_NORMAL) {
             brn2_execute2(old, new, oldlist_map, names_renamed, i,
                           number_renames);
@@ -1432,15 +1432,15 @@ main(void) {
         brn2_list_from_dir(list1, ".");
         brn2_list_from_file(list2, filelist, true);
 
-        ASSERT_EQ(list1->length, list2->length);
+        ASSERT_EQ(list1->len, list2->len);
 
         brn2_normalize_names(list1, NULL);
         brn2_normalize_names(list2, NULL);
 
-        for (int32 i = 0; i < list1->length; i += 1) {
+        for (int32 i = 0; i < list1->len; i += 1) {
             bool verbose;
-            fmt_printf(RED("%d / %d\n"), i + 1, list1->length);
-            if (list1->length < 9999) {
+            fmt_printf(RED("%d / %d\n"), i + 1, list1->len);
+            if (list1->len < 9999) {
                 verbose = true;
             } else {
                 verbose = false;
@@ -1496,15 +1496,15 @@ main(void) {
         brn2_list_from_file(list1, filelist, true);
         brn2_list_from_lines(list2, filelist, true);
 
-        ASSERT_EQ(list1->length, list2->length);
+        ASSERT_EQ(list1->len, list2->len);
 
         brn2_normalize_names(list1, NULL);
         brn2_normalize_names(list2, NULL);
 
-        for (int32 i = 0; i < list1->length; i += 1) {
+        for (int32 i = 0; i < list1->len; i += 1) {
             bool verbose;
-            fmt_printf(RED("%d / %d\n"), i + 1, list1->length);
-            if (list1->length < 9999) {
+            fmt_printf(RED("%d / %d\n"), i + 1, list1->len);
+            if (list1->len < 9999) {
                 verbose = true;
             } else {
                 verbose = false;
@@ -1512,13 +1512,13 @@ main(void) {
             brn2_assert_contains_filename(list2, list1->files[i], verbose);
         }
 
-        map = hash_create_map((uint32)list1->length, "map");
+        map = hash_create_map((uint32)list1->len, "map");
         capacity_set = hash_capacity(map);
-        list1->indexes_size = (int64)list1->length*SIZEOF(*(list1->indexes));
+        list1->indexes_size = (int64)list1->len*SIZEOF(*(list1->indexes));
         list1->indexes = xmmap_commit(&(list1->indexes_size));
         brn2_create_hashes(list1, capacity_set);
 
-        for (int32 i = 0; i < list1->length; i += 1) {
+        for (int32 i = 0; i < list1->len; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
             int32 name_len;
@@ -1533,7 +1533,7 @@ main(void) {
                                             file->name, file->length,
                                             hash, list1->indexes[i], 0));
         }
-        for (int32 i = 0; i < list1->length; i += 1) {
+        for (int32 i = 0; i < list1->len; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
             int32 name_len;
@@ -1639,10 +1639,10 @@ main(void) {
         brn2_normalize_names(list1, NULL);
         brn2_normalize_names(list2, NULL);
 
-        for (int32 i = 0; i < list1->length; i += 1) {
+        for (int32 i = 0; i < list1->len; i += 1) {
             bool verbose;
-            fmt_printf(RED("%d / %d\n"), i + 1, list1->length);
-            if (list1->length < 9999) {
+            fmt_printf(RED("%d / %d\n"), i + 1, list1->len);
+            if (list1->len < 9999) {
                 verbose = true;
             } else {
                 verbose = false;
@@ -1651,13 +1651,13 @@ main(void) {
         }
         fmt_printf(RESET);
 
-        map = hash_create_map((uint32)list1->length, "map");
+        map = hash_create_map((uint32)list1->len, "map");
         capacity_set = hash_capacity(map);
-        list1->indexes_size = (int64)list1->length*SIZEOF(*(list1->indexes));
+        list1->indexes_size = (int64)list1->len*SIZEOF(*(list1->indexes));
         list1->indexes = xmmap_commit(&(list1->indexes_size));
         brn2_create_hashes(list1, capacity_set);
 
-        for (int32 i = 0; i < list1->length; i += 1) {
+        for (int32 i = 0; i < list1->len; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
             int32 name_len;
@@ -1672,7 +1672,7 @@ main(void) {
                                             file->name, file->length,
                                             hash, list1->indexes[i], 0));
         }
-        for (int32 i = 0; i < list1->length; i += 1) {
+        for (int32 i = 0; i < list1->len; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
             int32 name_len;
