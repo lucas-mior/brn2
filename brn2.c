@@ -101,26 +101,26 @@ brn2_list_from_args(FileList *list, int32 argc, char **argv) {
 
     for (int32 i = 0; i < argc; i += 1) {
         char *name = argv[i];
-        int32 name_length = strlen32(name);
+        int32 name_len = strlen32(name);
         FileName **file_pointer = &(list->files[length]);
         FileName *file;
         int64 size;
 
-        if (name_length >= MAXOF(file->length)) {
+        if (name_len >= MAXOF(file->length)) {
             error("Error in arg %d: argument too long. Skipping...\n", i);
             continue;
         }
 
-        if (brn2_is_invalid_name(name, name_length)) {
+        if (brn2_is_invalid_name(name, name_len)) {
             continue;
         }
 
-        size = STRUCT_ARRAY_SIZE(file, char, name_length + 2);
+        size = STRUCT_ARRAY_SIZE(file, char, name_len + 2);
         *file_pointer = xarenas_push(list->arenas, nthreads, ALIGN(size));
         file = *file_pointer;
 
-        file->length = name_length;
-        memcpy64(file->name, name, name_length + 1);
+        file->length = name_len;
+        memcpy64(file->name, name, name_len + 1);
 
         length += 1;
     }
@@ -160,33 +160,33 @@ brn2_list_from_dir(FileList *list, char *directory) {
         FileName **file_pointer = &(list->files[length]);
         FileName *file;
         char *name = directory_list[i].name;
-        int32 name_length = directory_list[i].name_len;
+        int32 name_len = directory_list[i].name_len;
         int64 size;
 
-        if (brn2_is_invalid_name(name, name_length)) {
+        if (brn2_is_invalid_name(name, name_len)) {
             continue;
         }
-        if ((name_length + 1 + directory_length) >= MAXOF(file->length)) {
+        if ((name_len + 1 + directory_length) >= MAXOF(file->length)) {
             error("File name too long. Skipping...\n");
             continue;
         }
 
         if (directory_length) {
             size = STRUCT_ARRAY_SIZE(file, char,
-                                     directory_length + 1 + name_length + 2);
+                                     directory_length + 1 + name_len + 2);
             *file_pointer = xarenas_push(list->arenas, nthreads, ALIGN(size));
             file = *file_pointer;
 
-            file->length = directory_length + 1 + name_length;
+            file->length = directory_length + 1 + name_len;
             memcpy64(file->name, directory, directory_length);
             file->name[directory_length] = '/';
-            memcpy64(file->name + directory_length + 1, name, name_length + 1);
+            memcpy64(file->name + directory_length + 1, name, name_len + 1);
         } else {
-            size = STRUCT_ARRAY_SIZE(file, char, name_length + 2);
+            size = STRUCT_ARRAY_SIZE(file, char, name_len + 2);
             *file_pointer = xarenas_push(list->arenas, nthreads, ALIGN(size));
             file = *file_pointer;
 
-            file->length = name_length;
+            file->length = name_len;
             memcpy64(file->name, name, file->length + 1);
         }
 
@@ -282,41 +282,41 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
             FileName **file_pointer = &(list->files[length]);
             FileName *file;
             int64 size;
-            int32 name_length = (int32)(pointer - begin);
-            if (name_length >= MAXOF(file->length)) {
+            int32 name_len = (int32)(pointer - begin);
+            if (name_len >= MAXOF(file->length)) {
                 error("Too long line. Skipping...\n");
                 begin = pointer + 1;
-                left -= (name_length + 1);
+                left -= (name_len + 1);
                 pointer += 1;
                 continue;
             }
 
-            if (name_length <= 0) {
+            if (name_len <= 0) {
                 error("Empty line in file. Exiting.\n");
                 fatal(EXIT_FAILURE);
             }
-            if (memchr64(begin, '\0', name_length)) {
+            if (memchr64(begin, '\0', name_len)) {
                 error("File contains NUL byte.\n");
                 fatal(EXIT_FAILURE);
             }
 
-            size = STRUCT_ARRAY_SIZE(file, char, name_length + 2);
+            size = STRUCT_ARRAY_SIZE(file, char, name_len + 2);
             *file_pointer = xarenas_push(list->arenas, nthreads, ALIGN(size));
 
             file = *file_pointer;
-            file->length = name_length;
-            memcpy64(file->name, begin, name_length + 1);
-            file->name[name_length] = '\0';
+            file->length = name_len;
+            memcpy64(file->name, begin, name_len + 1);
+            file->name[name_len] = '\0';
 
             if (is_old && brn2_is_invalid_name(file->name, file->length)) {
                 begin = pointer + 1;
-                left -= (name_length + 1);
+                left -= (name_len + 1);
                 pointer += 1;
                 continue;
             }
 
             begin = pointer + 1;
-            left -= (name_length + 1);
+            left -= (name_len + 1);
             pointer += 1;
 
             length += 1;
@@ -382,20 +382,20 @@ brn2_list_from_lines(FileList *list, char *filename, bool is_old) {
     while (fgets(buffer, SIZEOF(buffer), lines)) {
         FileName **file_pointer;
         FileName *file;
-        int32 name_length;
+        int32 name_len;
         int64 size;
 
         line += 1;
-        name_length = strlen32(buffer);
+        name_len = strlen32(buffer);
 
-        if ((name_length <= 0) || (buffer[name_length - 1] != '\n')) {
+        if ((name_len <= 0) || (buffer[name_len - 1] != '\n')) {
             error("Too long file name at line %d.\n", line);
             fatal(EXIT_FAILURE);
         }
 
-        name_length -= 1;
-        buffer[name_length] = '\0';
-        if (is_old && brn2_is_invalid_name(buffer, name_length)) {
+        name_len -= 1;
+        buffer[name_len] = '\0';
+        if (is_old && brn2_is_invalid_name(buffer, name_len)) {
             continue;
         }
 
@@ -407,13 +407,13 @@ brn2_list_from_lines(FileList *list, char *filename, bool is_old) {
                                    SIZEOF(*(list->files)));
         }
 
-        size = STRUCT_ARRAY_SIZE(file, char, name_length + 2);
+        size = STRUCT_ARRAY_SIZE(file, char, name_len + 2);
 
         file_pointer = &(list->files[length]);
         *file_pointer = xarenas_push(list->arenas, nthreads, ALIGN(size));
         file = *file_pointer;
 
-        file->length = name_length;
+        file->length = name_len;
         memcpy64(file->name, buffer, file->length + 1);
 
         length += 1;
@@ -1341,8 +1341,8 @@ brn2_print_list(FileList *list) {
     for (int32 i = 0; i < list->length; i += 1) {
         FileName *file = list->files[i];
         if (file) {
-            int32 name_length = strlen32(file->name);
-            ASSERT_EQ(file->length, name_length);
+            int32 name_len = strlen32(file->name);
+            ASSERT_EQ(file->length, name_len);
             error("[%d] = %.*s\n", i, file->length, file->name);
         } else {
             error("[%d]", i);
@@ -1521,10 +1521,10 @@ main(void) {
         for (int32 i = 0; i < list1->length; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
-            int32 name_length;
+            int32 name_len;
 
-            name_length = strlen32(file->name);
-            ASSERT_EQ(file->length, name_length);
+            name_len = strlen32(file->name);
+            ASSERT_EQ(file->length, name_len);
             hash = hash_function(file->name, file->length);
             ASSERT(file->hash == hash);
             ASSERT_EQ(file->hash % capacity_set, hash & map->bitmask);
@@ -1536,10 +1536,10 @@ main(void) {
         for (int32 i = 0; i < list1->length; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
-            int32 name_length;
+            int32 name_len;
 
-            name_length = strlen32(file->name);
-            ASSERT_EQ(file->length, name_length);
+            name_len = strlen32(file->name);
+            ASSERT_EQ(file->length, name_len);
             hash = hash_function(file->name, file->length);
             ASSERT(file->hash == hash);
             ASSERT_EQ(file->hash % capacity_set, hash & map->bitmask);
@@ -1660,10 +1660,10 @@ main(void) {
         for (int32 i = 0; i < list1->length; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
-            int32 name_length;
+            int32 name_len;
 
-            name_length = strlen32(file->name);
-            ASSERT_EQ(file->length, name_length);
+            name_len = strlen32(file->name);
+            ASSERT_EQ(file->length, name_len);
             hash = hash_function(file->name, file->length);
             ASSERT_EQ(file->hash, hash);
             ASSERT_EQ(file->hash % capacity_set, hash & map->bitmask);
@@ -1675,10 +1675,10 @@ main(void) {
         for (int32 i = 0; i < list1->length; i += 1) {
             FileName *file = list1->files[i];
             uint64 hash;
-            int32 name_length;
+            int32 name_len;
 
-            name_length = strlen32(file->name);
-            ASSERT_EQ(file->length, name_length);
+            name_len = strlen32(file->name);
+            ASSERT_EQ(file->length, name_len);
             hash = hash_function(file->name, file->length);
             ASSERT_EQ(file->hash, hash);
             ASSERT_EQ(file->hash % capacity_set, hash & map->bitmask);
@@ -1768,18 +1768,18 @@ main(void) {
         for (int32 i = 0; i < new->length; i += 1) {
             FileName **file_pointer = &(new->files[i]);
             FileName *file;
-            int32 name_length;
+            int32 name_len;
             int64 size;
             char path[512];
 
-            name_length = SNPRINTF(path, "%s/%s", directory, files[i].renamed);
+            name_len = SNPRINTF(path, "%s/%s", directory, files[i].renamed);
 
-            size = STRUCT_ARRAY_SIZE(file, char, name_length + 2);
+            size = STRUCT_ARRAY_SIZE(file, char, name_len + 2);
             *file_pointer = xarenas_push(new->arenas, nthreads, ALIGN(size));
             file = *file_pointer;
 
-            file->length = name_length;
-            memcpy64(file->name, path, (int64)name_length + 1);
+            file->length = name_len;
+            memcpy64(file->name, path, (int64)name_len + 1);
         }
 
         brn2_normalize_names(old, new);
