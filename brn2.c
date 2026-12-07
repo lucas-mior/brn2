@@ -1764,7 +1764,7 @@ main(void) {
 
         new->files = malloc2((int64)old->len*SIZEOF(*(new->files)));
         new->len = old->len;
-        new->capacity = old->len;
+        new->cap = old->len;
         for (int32 i = 0; i < new->len; i += 1) {
             FileName **file_pointer = &(new->files[i]);
             FileName *file;
