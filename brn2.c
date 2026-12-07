@@ -90,9 +90,9 @@ void
 brn2_list_from_args(FileList *list, int32 argc, char **argv) {
     int32 length = 0;
 
-    if ((uint64)argc >= (uint64)MAXOF(list->length)) {
+    if ((uint64)argc >= (uint64)MAXOF(list->len)) {
         error("List can't hold more than %lld names.\n",
-              (llong)MAXOF(list->length));
+              (llong)MAXOF(list->len));
         fatal(EXIT_FAILURE);
     }
 
@@ -124,7 +124,7 @@ brn2_list_from_args(FileList *list, int32 argc, char **argv) {
 
         length += 1;
     }
-    list->length = length;
+    list->len = length;
 
     return;
 }
@@ -195,7 +195,7 @@ brn2_list_from_dir(FileList *list, char *directory) {
     free2(directory_list, number_files*SIZEOF(*directory_list));
     list->files = realloc2(list->files,
                            number_files, length, SIZEOF(*list->files));
-    list->length = length;
+    list->len = length;
     list->capacity = length;
     return;
 }
@@ -246,7 +246,7 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
         map_size = lines_stat.st_size;
     }
 
-    if (map_size >= MAXOF(list->length)) {
+    if (map_size >= MAXOF(list->len)) {
         error("Error: %s is too large.\n", filename);
         fatal(EXIT_FAILURE);
     }
@@ -266,7 +266,7 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
     }
 
     capacity = map_size / 2;
-    if (capacity >= MAXOF(list->length)) {
+    if (capacity >= MAXOF(list->len)) {
         error("Error: %s is too large.\n", filename);
         fatal(EXIT_FAILURE);
     }
@@ -333,7 +333,7 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
     }
     list->files = realloc2(list->files,
                            capacity, length, SIZEOF(*(list->files)));
-    list->length = length;
+    list->len = length;
     list->capacity = length;
 
 cleanup:
@@ -417,9 +417,9 @@ brn2_list_from_lines(FileList *list, char *filename, bool is_old) {
         memcpy64(file->name, buffer, file->length + 1);
 
         length += 1;
-        if (length >= MAXOF(list->length)) {
+        if (length >= MAXOF(list->len)) {
             error("Error: more than %lld files being renamed.\n",
-                  (llong)MAXOF(list->length));
+                  (llong)MAXOF(list->len));
             break;
         }
         errno = 0;
@@ -439,14 +439,14 @@ brn2_list_from_lines(FileList *list, char *filename, bool is_old) {
     if (length == 0) {
         free2(list->files, list->capacity*SIZEOF(*list->files));
         list->files = NULL;
-        list->length = 0;
+        list->len = 0;
         list->capacity = 0;
         return;
     }
     list->files = realloc2(list->files,
                            capacity, length, SIZEOF(*(list->files)));
     list->capacity = length;
-    list->length = length;
+    list->len = length;
     return;
 }
 
@@ -489,7 +489,7 @@ memmem_slash_slash(char *haystack, int64 haystack_len) {
 void
 brn2_free_list(FileList *list) {
     if (DEBUGGING) {
-        for (int32 i = 0; i < list->length; i += 1) {
+        for (int32 i = 0; i < list->len; i += 1) {
             FileName *file = list->files[i];
             (void)file;
             ASSERT(arenas_pop(list->arenas, nthreads, file));
@@ -502,7 +502,7 @@ brn2_free_list(FileList *list) {
     list->files = NULL;
     list->rename_plans = NULL;
     list->rename_plans_size = 0;
-    list->length = 0;
+    list->len = 0;
     list->capacity = 0;
 
     return;
@@ -649,7 +649,7 @@ brn2_normalize_names(FileList *old, FileList *new) {
 void
 brn2_create_hashes(FileList *list, uint32 map_capacity) {
     brn2_threads(brn2_threads_work_hashes,
-                 list->length, list, NULL, NULL, map_capacity, NULL);
+                 list->len, list, NULL, NULL, map_capacity, NULL);
     return;
 }
 
@@ -1336,9 +1336,9 @@ brn2_print_list(FileList *list) {
     error(" arenas,\n");
     error(" indexes = %p\n", (void *)list->indexes);
     error(" indexes_size = %lld\n", list->indexes_size);
-    error(" length = %d\n", list->length);
+    error(" length = %d\n", list->len);
 
-    for (int32 i = 0; i < list->length; i += 1) {
+    for (int32 i = 0; i < list->len; i += 1) {
         FileName *file = list->files[i];
         if (file) {
             int32 name_len = strlen32(file->name);
@@ -1360,7 +1360,7 @@ brn2_print_list(FileList *list) {
 
 static void
 brn2_assert_contains_filename(FileList *list, FileName *file, bool verbose) {
-    for (int32 i = 0; i < list->length; i += 1) {
+    for (int32 i = 0; i < list->len; i += 1) {
         if (list->files[i]->length != file->length) {
             continue;
         }
@@ -1368,16 +1368,16 @@ brn2_assert_contains_filename(FileList *list, FileName *file, bool verbose) {
             fmt_printf(GREEN("%.*s == %.*s") "\n",
                        file->length, file->name,
                        list->files[i]->length, list->files[i]->name);
-            if (i < (list->length - 1)) {
-                list->length -= 1;
+            if (i < (list->len - 1)) {
+                list->len -= 1;
                 memmove64(&list->files[i], &list->files[i + 1],
-                          (int64)(list->length - i)*SIZEOF(*(list->files)));
+                          (int64)(list->len - i)*SIZEOF(*(list->files)));
             }
             return;
         }
         if (verbose) {
             fmt_printf("%d / %d | %.*s != %.*s \n",
-                       i + 1, list->length, list->files[i]->length,
+                       i + 1, list->len, list->files[i]->length,
                        list->files[i]->name, file->length, file->name);
         }
     }

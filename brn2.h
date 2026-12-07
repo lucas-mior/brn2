@@ -72,8 +72,8 @@ typedef struct FileList {
     int64 indexes_size;
     Brn2RenamePlan *rename_plans;
     int64 rename_plans_size;
-    int32 length;
-    int32 capacity;
+    int32 len;
+    int32 cap;
     FileName **files;
 } FileList;
 
