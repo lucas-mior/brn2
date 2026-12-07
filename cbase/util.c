@@ -387,8 +387,8 @@ memchr64(void *pointer, int32 value, int64 size) {
     if (size == 0) {
         return NULL;
     }
-    p = memchr(pointer, value, (size_t)size);
-    if (p) {
+
+    if ((p = memchr(pointer, value, (size_t)size))) {
         ASSERT_GE_VAR(p, pointer);
     }
     return p;
