@@ -245,6 +245,12 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
         }
         map_size = lines_stat.st_size;
     }
+
+    if (map_size >= MAXOF(list->length)) {
+        error("Error: %s is too large.\n", filename);
+        fatal(EXIT_FAILURE);
+    }
+
     padding = ALIGNMENT - ((uint64)map_size % ALIGNMENT);
     map_size += padding;
     if (ftruncate(fd, (off_t)map_size) < 0) {
@@ -261,7 +267,7 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
 
     capacity = map_size / 2;
     if (capacity >= MAXOF(list->length)) {
-        error("Error: Too large file.\n");
+        error("Error: %s is too large.\n", filename);
         fatal(EXIT_FAILURE);
     }
     list->files = malloc2(capacity*SIZEOF(*(list->files)));
