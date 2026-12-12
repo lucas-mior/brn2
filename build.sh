@@ -15,7 +15,7 @@ common_build_parse_args "$@"
 case "$mode" in
 debug|debug-fast|benchmark|valgrind|callgrind)
     ;;
-test|check|build|fast_feedback|cross|uninstall|install|test_all)
+test|check|build|perf|fast_feedback|cross|uninstall|install|test_all)
     ;;
 *)
     common_build_unknown_mode
@@ -23,6 +23,17 @@ test|check|build|fast_feedback|cross|uninstall|install|test_all)
 esac
 
 common_build_print_invocation "$project"
+
+if [ "$mode" = perf ]; then
+    if [ "$(uname -s)" != Linux ]; then
+        error "perf mode requires Linux.\n"
+        exit 1
+    fi
+    if ! common_command_exists perf; then
+        error "perf is required for perf mode.\n"
+        exit 1
+    fi
+fi
 
 PREFIX="${PREFIX:-/usr/local}"
 DESTDIR="${DESTDIR:-/}"
@@ -102,8 +113,11 @@ test)
 check)
     CFLAGS="$CFLAGS -DDEBUGGING=1 -fanalyzer"
     ;;
-build)
+build|perf)
     CFLAGS="$CFLAGS -O2 -flto -march=native -ftree-vectorize"
+    if [ "$mode" = perf ]; then
+        CFLAGS="$CFLAGS -fno-omit-frame-pointer -g"
+    fi
     ;;
 fast_feedback)
     ;;
@@ -217,7 +231,7 @@ cross)
     $CC $CPPFLAGS $CFLAGS -o ${exe} main.c $LDFLAGS
     trace_off
     ;;
-benchmark|build|callgrind|debug|debug-fast|valgrind)
+benchmark|build|callgrind|debug|debug-fast|perf|valgrind)
     common_build_tags
     trace_on
 
@@ -341,3 +355,54 @@ callgrind|valgrind)
     exit
     ;;
 esac
+
+if [ "$mode" = perf ]; then
+    perf_exe="$exe"
+    perf_base=${perf_exe##*/}
+    shift
+    perf_out=${PERF_OUT:-${perf_base}.perf}
+    perf_flags=${PERF_FLAGS:--F 999 -e cycles:u --call-graph fp}
+    perf_stat_flags=${PERF_STAT_FLAGS:--r 2 -d -d}
+    mkdir -p "$(dirname "$perf_out")"
+    rm -f "$perf_out.data" "$perf_out.flat.txt" \
+        "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
+
+    trace_on
+    perf record $perf_flags -o "$perf_out.data" \
+        -- "$perf_exe" $PERF_ARGS "$@"
+    perf report --stdio -i "$perf_out.data" --no-children \
+        --sort=dso,symbol --percent-limit=0.1 -g none \
+        > "$perf_out.flat.txt"
+    perf report --stdio -i "$perf_out.data" --children \
+        --sort=dso,symbol --percent-limit=0.5 -g none \
+        > "$perf_out.inclusive.txt"
+    perf report --stdio -i "$perf_out.data" --children \
+        --percent-limit=1 -g graph,0.5,caller \
+        > "$perf_out.callgraph.txt"
+    trace_off
+    printf '%s\n' "$perf_out.data" "$perf_out.flat.txt" \
+        "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
+    symbols=$(awk -v dso="$perf_base" '
+        $1 ~ /^[0-9]+(\.[0-9]+)?%$/ && $2 == dso && \
+                $3 == "[.]" && \
+                $4 ~ /^[[:alpha:]_][[:alnum:]_.]*$/ {
+            print $4
+            if (++count == 10) exit
+        }
+    ' "$perf_out.flat.txt")
+    for symbol in $symbols; do
+        annotation="$perf_out.$symbol.annotate.txt"
+        perf annotate --stdio --source -i "$perf_out.data" \
+            "$symbol" > "$annotation"
+        printf '%s\n' "$annotation"
+    done
+
+    if [ "${PERF_STAT:-1}" != 0 ]; then
+        rm -f "$perf_out.stat.txt"
+        trace_on
+        perf stat $perf_stat_flags -o "$perf_out.stat.txt" \
+            -- "$perf_exe" $PERF_ARGS "$@"
+        trace_off
+        echo "$perf_out.stat.txt"
+    fi
+fi
