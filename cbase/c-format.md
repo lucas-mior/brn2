@@ -809,6 +809,10 @@ if ((status = CY_OPTIONS_GET_FOR_GROUP(generic, "composite", name,
 
 ## Function declaration and definition
 
+For declarations (prototypes), keep the qualifiers, return type, function
+name and first parameter on the opening line whenever the aligned layout
+fits. See `FMT-FUNC-DECL-FIRST` in `c-guidelines.md`.
+
 In the definition, put a newline before the function name and parameters:
 
 ```c
@@ -859,19 +863,17 @@ function_with_long_name_and_multiple_arguments(
 }
 ```
 
-For function with many arguments, it is a good idea to group by types/intent of
-the parameter, even if it adds more lines:
+For functions with many parameters, it is a good idea to group by types/intent
+of the parameter, even if it adds more lines:
 ```c
 // bad
-static void
-function_with_long_name_and_multiple_arguments(MyStruct *handle, int32 x,
-                                               int32 y, double a, double b);
+static void function_with_multiple_arguments(MyStruct *handle, int32 x,
+                                             int32 y, double a, double b);
 
 // good
-static void
-function_with_long_name_and_multiple_arguments(MyStruct *handle,
-                                               int32 x, int32 y,
-                                               double a, double b);
+static void function_with_multiple_arguments(MyStruct *handle,
+                                             int32 x, int32 y,
+                                             double a, double b);
 ```
 
 In calls/definitions/headers, keep a variable with its `_len`, an array with
@@ -880,17 +882,14 @@ on the same line. If the pair spans lines, each argument must be alone on its
 line:
 ```c
 // bad
-static void
-function_with_long_name_and_multiple_arguments_x(MyStruct *, char *,
-                                                 int32);
-function_with_long_name_and_multiple_arguments_x(handle, string_name,
-                                                 string_name_len);
+static void function_with_multiple_arguments(MyStruct *, char *,
+                                             int32);
+function_with_multiple_arguments(handle, string_name,
+                                 string_name_len);
 
 // good
-static void
-function_with_long_name_and_multiple_arguments(MyStruct *, char *, int32);
-function_with_long_name_and_multiple_arguments(handle,
-                                               string_name, string_name_len);
+static void function_with_multiple_arguments(MyStruct *, char *, int32);
+function_with_multiple_arguments(handle, string_name, string_name_len);
 
 // bad (note how the strings are not together with their lengths).
 if (STREQUAL(my_long_string,
@@ -926,8 +925,9 @@ if (STREQUAL(string, string_len, other, other_len)) {
 In the pattern above, if it is not possible to put string and string_len side by
 side withtout going over 80 columns, put them in separate lines.
 
-Functions declarations: add parameter names only when there are two or more
-parameters of that type:
+In standalone function declarations, add parameter names only when there are
+two or more parameters of that type (see `STYLE-DECL-PARAM-NAME` in
+`c-guidelines.md`):
 ```c
 // bad
 void my_function(MyStruct *, int32, int32);
