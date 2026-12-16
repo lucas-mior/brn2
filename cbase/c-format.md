@@ -529,6 +529,12 @@ function(void) {
 }
 ```
 
+For `fmt_` calls, do not span three or more source lines with the format
+string when there are three or more top-level arguments following it. Split
+such output into multiple calls, preserving the text and newline placement.
+The checker reports `FMT-FORMAT-SPLIT`. Lines occupied only by the arguments
+and any destination arguments preceding the format string do not count.
+
 If the format string itself does not fit in a single line, you can split it into
 multiple lines or maybe break the printing into multiple calls:
 ```c
@@ -878,7 +884,9 @@ static void function_with_multiple_arguments(MyStruct *handle,
 
 In calls/definitions/headers, keep a variable with its `_len`, an array with
 `LENGTH(array)`, or a string with `opt_strlen32(string)` or `strlen32(string)`
-on the same line. If the pair spans lines, each argument must be alone on its
+on the same line. The same name-based pairing rules apply to struct and union
+members reached through identical member-access paths, e.g. `spec->name` and
+`spec->name_len`. If the pair spans lines, each argument must be alone on its
 line:
 ```c
 // bad
