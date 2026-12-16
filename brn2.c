@@ -35,15 +35,9 @@ typedef struct Work {
     char *map;
 } Work;
 
-static int32 brn2_threads(
-    void *(*function)(Work *),
-    int32,
-    FileList *old,
-    FileList *new,
-    int32 *numbers,
-    uint32 map_size,
-    char *map
-);
+static int32 brn2_threads(void *(*function)(Work *), int32,
+                           FileList *old, FileList *new, int32 *, uint32,
+                           char *);
 
 static void *brn2_threads_work_hashes(Work *);
 static void *brn2_threads_work_normalization(Work *);

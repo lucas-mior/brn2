@@ -87,20 +87,21 @@ extern int32 nthreads;
 
 extern int (*print)(char *, ...);
 
-INLINE int32 brn2_compare(void *, void *);
+INLINE int32 brn2_compare(void *a, void *b);
 void brn2_list_from_dir(FileList *, char *);
 void brn2_list_from_file(FileList *, char *, bool);
 void brn2_list_from_args(FileList *, int32, char **);
-void brn2_normalize_names(FileList *, FileList *);
+void brn2_normalize_names(FileList *old, FileList *new);
 void brn2_create_hashes(FileList *, uint32);
-bool brn2_verify(FileList *, FileList *, struct Hash_map *,
-                 struct Hash_map *, uint32 *);
-int32 brn2_get_number_changes(FileList *, FileList *);
+bool brn2_verify(FileList *new, FileList *old,
+                 struct Hash_map *oldlist_map, struct Hash_map *claimants_map,
+                 uint32 *);
+int32 brn2_get_number_changes(FileList *old, FileList *new);
 void brn2_free_list(FileList *);
 void brn2_print_list(FileList *);
-void brn2_execute(FileList *, FileList *, struct Hash_map *,
+void brn2_execute(FileList *old, FileList *new, struct Hash_map *,
                   struct Hash_set *, int32 *);
-void brn2_execute2(FileList *, FileList *, struct Hash_map *,
+void brn2_execute2(FileList *old, FileList *new, struct Hash_map *,
                    struct Hash_set *, int32, int32 *);
 
 noreturn void brn2_usage(FILE *);
