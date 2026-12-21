@@ -40,3 +40,4 @@ cbase/csanecheck
 *.bin
 *.bin
 .cache
+cbase/cdepends
