@@ -1038,6 +1038,7 @@ brn2_validate_execution_plan(
             if (!brn2_validate_equal_target_owner(old, new, i)) {
                 return false;
             }
+
             break;
         default:
             error("Error: Invalid rename execution mode on line %d.\n", i + 1);
