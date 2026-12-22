@@ -1163,7 +1163,6 @@ brn2_execute2(FileList *old, FileList *new,
         if (brn2_options_fatal) {
             fatal(EXIT_FAILURE);
         }
-
         return;
     }
 
