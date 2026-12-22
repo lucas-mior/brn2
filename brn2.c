@@ -228,6 +228,7 @@ brn2_list_from_file(FileList *list, char *filename, bool is_old) {
             brn2_list_from_lines(list, filename, is_old);
             return;
         }
+
         if (!S_ISREG(lines_stat.st_mode)) {
             error("Error getting file names: Not a regular file.\n");
             fatal(EXIT_FAILURE);
