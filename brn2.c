@@ -1166,6 +1166,7 @@ brn2_execute2(FileList *old, FileList *new,
 
         return;
     }
+
     if (newname_exists) {
         if (brn2_rename_exchange(oldname, newname) >= 0) {
             if (hash_insert_pre_calc_set(names_renamed,
