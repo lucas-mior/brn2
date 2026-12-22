@@ -2482,7 +2482,7 @@ fmt_ldouble_exp_exponent_small(FormatBinaryFloat *parts,
     ASSERT(value > 0.0L && value < 1.0L);
 
     estimate_float = floorl(log10l(value));
-    if (estimate_float < INT32_MIN || estimate_float > INT32_MAX) {
+    if (!BETWEEN(estimate_float, INT32_MIN, INT32_MAX)) {
         return -EOVERFLOW;
     }
 
@@ -4862,7 +4862,7 @@ fmt_strftime_l(char *buffer, int64 capacity, char *format,
         }
         return 0;
     }
-    if ((capacity < 0) || (capacity > INT32_MAX)) {
+    if (!BETWEEN(capacity, 0, INT32_MAX)) {
         return 0;
     }
     if ((capacity > 0) && (buffer == NULL)) {

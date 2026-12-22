@@ -383,12 +383,12 @@ is_xdigit(int32 c) {
 
 INLINE bool32
 is_print(int32 c) {
-    return (c >= 0x20) && (c <= 0x7e);
+    return BETWEEN(c, 0x20, 0x7e);
 }
 
 INLINE bool32
 is_graph(int32 c) {
-    return (c >= 0x21) && (c <= 0x7e);
+    return BETWEEN(c, 0x21, 0x7e);
 }
 
 INLINE bool32
