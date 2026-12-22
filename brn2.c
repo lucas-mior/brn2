@@ -437,6 +437,7 @@ brn2_list_from_lines(FileList *list, char *filename, bool is_old) {
         list->cap = 0;
         return;
     }
+
     list->files = realloc2(list->files,
                            capacity, length, SIZEOF(*(list->files)));
     list->cap = length;
