@@ -1524,7 +1524,7 @@ main(void) {
             name_len = strlen32(file->name);
             ASSERT_EQ(file->length, name_len);
             hash = hash_function(file->name, file->length);
-            ASSERT(file->hash == hash);
+            ASSERT_EQ(file->hash, hash);
             ASSERT_EQ(file->hash % capacity_set, hash & map->bitmask);
 
             ASSERT(hash_insert_pre_calc_map(map,
