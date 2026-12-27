@@ -681,15 +681,9 @@ brn2_parallel_work(int64 start, int64 end, int32 worker_id, void *user_data) {
 }
 
 static int32
-brn2_threads(
-    void *(*function)(Work *),
-    int32 length,
-    FileList *old,
-    FileList *new,
-    int32 *numbers,
-    uint32 map_size,
-    char *map
-) {
+brn2_threads(void *(*function)(Work *), int32 length,
+             FileList *old, FileList *new, int32 *numbers,
+             uint32 map_size, char *map) {
     Work work = {0};
 
     work.old_list = old;
