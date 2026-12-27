@@ -1002,11 +1002,8 @@ brn2_validate_equal_target_owner(FileList *old, FileList *new, int32 idx) {
 }
 
 static bool
-brn2_validate_execution_plan(
-    FileList *old,
-    FileList *new,
-    struct Hash_map *oldlist_map
-) {
+brn2_validate_execution_plan(FileList *old, FileList *new,
+                             struct Hash_map *oldlist_map) {
     ASSERT(new->rename_plans);
 
     for (int32 i = 0; i < new->len; i += 1) {
