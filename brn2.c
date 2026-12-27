@@ -758,13 +758,9 @@ brn2_sort(FileList *old) {
 }
 
 bool
-brn2_verify(
-    FileList *new,
-    FileList *old,
-    struct Hash_map *oldlist_map,
-    struct Hash_map *claimants_map,
-    uint32 *hashes_new
-) {
+brn2_verify(FileList *new, FileList *old,
+            struct Hash_map *oldlist_map, struct Hash_map *claimants_map,
+            uint32 *hashes_new) {
     bool failed = false;
 
     free2(new->rename_plans, new->rename_plans_size);
