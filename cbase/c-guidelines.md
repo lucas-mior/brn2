@@ -342,6 +342,7 @@ Avoid using `SIZEOF(TypePointedTo)`. Prefer to use `SIZEOF(*pointer)`.
       ```
       The checker reports `STYLE-FREE2-INT64-CAST`, or `STYLE-SIZEOF-INT64-CAST`
       if a single name is cast right before `*SIZEOF`.
+    + Note: The same applies to malloc2.
   * When freeing a null-terminated string whose length is not tracked, use
     `free2(pointer, opt_strlen32(pointer) + 1)`, not
     `free2(pointer, strlen32(pointer) + 1)`. `strlen32` requires a non-NULL
@@ -2385,3 +2386,28 @@ function(void *arg, int32 *value) {
     return;
 }
 ```
+
+## Style for some functions:
+- CLAMP
+  ```c
+  // bad (it fits in a single line but it is unnecessarly wrapped)
+  double x = CLAMP(variable,
+                   lower_bound, upper_bound);
+  // good
+  double x = CLAMP(variable, lower_bound, upper_bound);
+
+  // bad
+  double x = CLAMP(variable, very_very_long_lower_bound,
+                   very_very_long_upper_bound);
+
+  // good
+  double x = CLAMP(variable, very_very_long_lower_bound,
+                             very_very_long_upper_bound);
+  // also good
+  double x = CLAMP(variable,
+                   very_very_long_lower_bound, very_very_long_upper_bound);
+  // also good
+  double x = CLAMP(variable,
+                   very_very_long_lower_bound,
+                   very_very_long_upper_bound);
+  ```
