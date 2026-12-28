@@ -1747,7 +1747,7 @@ main(void) {
         brn2_normalize_names(old, NULL);
         brn2_sort(old);
 
-        new->files = malloc2((int64)old->len*SIZEOF(*(new->files)));
+        new->files = malloc2(old->len*SIZEOF(*(new->files)));
         new->len = old->len;
         new->cap = old->len;
         for (int32 i = 0; i < new->len; i += 1) {
