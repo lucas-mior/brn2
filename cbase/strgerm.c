@@ -27,7 +27,10 @@ strgerm_data(StrGerm *string) {
 
 bool
 strgerm_equal(StrGerm *left, StrGerm *right) {
-    if (left->len != right->len || memcmp64(left->prefix, right->prefix, 4)) {
+    if (left->len != right->len) {
+        return false;
+    }
+    if (memcmp64(left->prefix, right->prefix, 4)) {
         return false;
     }
     if (left->len <= 4) {
