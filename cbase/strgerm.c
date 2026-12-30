@@ -110,6 +110,7 @@ main(void) {
         strgerm_list_push(&list, value, len);
         StrGerm *a = strgerm_list_at(&list, 2*len);
         StrGerm *b = strgerm_list_at(&list, 2*len + 1);
+
         ASSERT_EQ(a->len, len);
         ASSERT_EQ(memcmp64(strgerm_data(a), value, len), 0);
         ASSERT(strgerm_equal(a, b));
