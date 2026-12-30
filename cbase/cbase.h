@@ -216,9 +216,9 @@ typedef struct StringArray {
 // arena.
 typedef struct StrGerm {
     int32 len;
-    char prefix[4];
+    char prefix[4];  // no '\0' terminator
     union {
-        char suffix[8];
+        char suffix[8];  // with '\0' terminator
         char *data;
     };
 } StrGerm;
