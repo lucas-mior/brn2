@@ -214,6 +214,14 @@ typedef struct StringArray {
 // strings avoid pointer chasing altogether, and longer strings still reject
 // mismatches using the inline length and first 4 bytes without touching the
 // arena.
+typedef struct StrGerm {
+    int32 len;
+    char prefix[4];
+    union {
+        char suffix[8];
+        char *data;
+    };
+} StrGerm;
 
 // Use StrFlex8/16/32 and StrFlex8/16/32List for groups of strings that never
 // grow within a specific lifetime of the application. This allows both low
