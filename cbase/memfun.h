@@ -12,8 +12,8 @@ CAT(MEMFUN, 64)(void *dest, void *source, int64 n) {
             fatal(EXIT_FAILURE);
         }
 
-        ASSERT(dest != NULL);
-        ASSERT(source != NULL);
+        ASSERT_LIST(dest, n);
+        ASSERT_LIST(source, n);
 
         if ((ullong)n >= (ullong)SIZE_MAX) {
             error("Error: n (%lld) is bigger than SIZEMAX\n", n);
