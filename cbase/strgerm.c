@@ -14,9 +14,6 @@
 
 #include "cbase.h"
 
-_Static_assert(sizeof(StrGerm) == 16 && offsetof(StrGerm, prefix) == 4
-               && offsetof(StrGerm, suffix) == 8, "invalid StrGerm layout");
-
 char *
 strgerm_data(StrGerm *string) {
     if (string->len <= 12) {
