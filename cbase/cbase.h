@@ -584,6 +584,7 @@ void string_array_swap(StringArray *left, StringArray *right);
 char *strgerm_data(StrGerm *);
 bool strgerm_equal(StrGerm *a, StrGerm *b);
 StrGerm *strgerm_list_push(StrGermList *, char *, int32);
+StrGerm *strgerm_printf(StrGermList *, char *, ...) ATTR_PRINTF(2, 3);
 void strgerm_list_destroy(StrGermList *);
 void strgerm_list_clear(StrGermList *);
 int32 strgerm_list_len(StrGermList *);

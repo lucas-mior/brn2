@@ -60,6 +60,46 @@ strgerm_list_push(StrGermList *list, char *value, int32 len) {
     return &list->items[ARRAY_LEN(list->items) - 1];
 }
 
+StrGerm *
+strgerm_printf(StrGermList *list, char *fmt, ...) {
+    FmtPlan plan;
+    va_list args;
+    va_list copy;
+    char local[64];
+    char *buffer = local;
+    int32 estimate;
+    int32 len;
+    int64 capacity;
+    StrGerm *item;
+
+    va_start(args, fmt);
+    va_copy(copy, args);
+    estimate = fmt_vsnprintf_estimate_plan(&plan, fmt, copy);
+    va_end(copy);
+    if (estimate < 0) {
+        va_end(args);
+        error("Error formatting \"%s\".", fmt);
+        fatal(EXIT_FAILURE);
+    }
+
+    capacity = (int64)estimate + 1;
+    if (capacity > SIZEOF(local)) {
+        buffer = malloc2(capacity);
+    }
+    len = fmt_vsnprintf_planned(&plan, buffer, capacity, args);
+    va_end(args);
+    if (len < 0 || len > estimate) {
+        error("Error formatting \"%s\".", fmt);
+        fatal(EXIT_FAILURE);
+    }
+
+    item = strgerm_list_push(list, buffer, len);
+    if (buffer != local) {
+        free2(buffer, capacity);
+    }
+    return item;
+}
+
 int32
 strgerm_list_len(StrGermList *list) {
     return list ? ARRAY_LEN(list->items) : 0;
@@ -117,6 +157,16 @@ main(void) {
     ASSERT(!strgerm_equal(list.items + 26, list.items + 28));
     strgerm_list_clear(&list);
     ASSERT_EQ(strgerm_list_len(&list), 0);
+    int32 count = 0;
+    StrGerm *item = strgerm_printf(&list, "%011d%c%n", 42, 0, &count);
+    ASSERT_EQ(count, 12);
+    ASSERT_EQ(item->len, count);
+    ASSERT_EQ(memcmp64(strgerm_data(item), "00000000042", 12), 0);
+    item = strgerm_printf(&list, "%070d", 42);
+    ASSERT_EQ(item->len, 70);
+    ASSERT_EQ(memcmp64(item->prefix, "0000", 4), 0);
+    ASSERT_EQ(item->data + 68, "42");
+    ASSERT_EQ(strgerm_list_len(&list), 2);
     strgerm_list_destroy(&list);
     return 0;
 }
