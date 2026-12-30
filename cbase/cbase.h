@@ -582,7 +582,7 @@ void string_array_swap(StringArray *left, StringArray *right);
 
 // Use len to read the bytes. Pushing may invalidate pointers into items.
 char *strgerm_data(StrGerm *);
-bool strgerm_equal(StrGerm *, StrGerm *);
+bool strgerm_equal(StrGerm *a, StrGerm *b);
 StrGerm *strgerm_list_push(StrGermList *, char *, int32);
 void strgerm_list_destroy(StrGermList *);
 void strgerm_list_clear(StrGermList *);
