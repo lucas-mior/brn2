@@ -88,7 +88,7 @@ strgerm_printf(StrGermList *list, char *fmt, ...) {
     }
     len = fmt_vsnprintf_planned(&plan, buffer, capacity, args);
     va_end(args);
-    if (len < 0 || len > estimate) {
+    if (!BETWEEN(len, 0, estimate)) {
         error("Error formatting \"%s\".", fmt);
         fatal(EXIT_FAILURE);
     }
