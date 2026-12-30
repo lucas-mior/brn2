@@ -207,7 +207,7 @@ typedef struct StringArray {
     int32 cap;
 } StringArray;
 
-// TODO: Inline-prefix / "German" strings (Umbra / DuckDB style). Each list slot
+// Inline-prefix / "German" strings (Umbra / DuckDB style). Each list slot
 // is a fixed 16-byte entry: 4-byte length, 4-byte prefix of the string, and an
 // 8-byte union holding either the remaining 8 inline bytes (for strings up to
 // 12 bytes) or a pointer to the arena. Most short names and nearly all unit
@@ -218,7 +218,7 @@ typedef struct StrGerm {
     int32 len;
     char prefix[4];  // no '\0' terminator
     union {
-        char suffix[8];  // with '\0' terminator
+        char suffix[8];  // terminated only when the inline value has room
         char *data;
     };
 } StrGerm;
@@ -579,6 +579,15 @@ void string_array_destroy(StringArray *);
 void string_array_move(StringArray *dest, StringArray *source);
 int32 string_array_reserve(StringArray *, int32);
 void string_array_swap(StringArray *left, StringArray *right);
+
+// Use len to read the bytes. Pushing may invalidate pointers into items.
+char *strgerm_data(StrGerm *);
+bool strgerm_equal(StrGerm *, StrGerm *);
+StrGerm *strgerm_list_push(StrGermList *, char *, int32);
+void strgerm_list_destroy(StrGermList *);
+void strgerm_list_clear(StrGermList *);
+int32 strgerm_list_len(StrGermList *);
+StrGerm *strgerm_list_at(StrGermList *, int32);
 
 StrFlex8 *strflex8_list_push(StrFlex8List *, char *, int32);
 StrFlex8 *strflex8_list_printf(StrFlex8List *, char *, ...);
@@ -1224,6 +1233,7 @@ void throw_away_function();
 #include "numtostr.c"
 #include "string.c"
 #include "strflex.c"
+#include "strgerm.c"
 #include "time.c"
 #include "fs.c"
 #include "ryu.c"
